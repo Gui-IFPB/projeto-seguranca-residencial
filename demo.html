@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo — Segurança Residencial Inteligente</title>
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#17212b;background:#eef3f8}
+    *{box-sizing:border-box}body{margin:0}.wrap{max-width:1120px;margin:auto;padding:28px}
+    header{background:#123a5a;color:#fff;padding:26px;border-radius:16px}
+    h1{margin:0 0 8px;font-size:clamp(1.5rem,4vw,2.4rem)}h2{font-size:1.15rem;margin-top:0}
+    .notice{background:#fff5d8;color:#654d11;border:1px solid #e8ca76;padding:14px 16px;border-radius:10px;margin:18px 0}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    .card{background:#fff;border:1px solid #d5dee7;border-radius:14px;padding:20px;box-shadow:0 5px 15px #15344b0c}
+    .controls{display:flex;flex-wrap:wrap;gap:10px}
+    button{border:0;border-radius:9px;padding:11px 15px;font:inherit;font-weight:650;cursor:pointer;background:#155a8a;color:white}
+    button.secondary{background:#e8eef4;color:#173b54}button.danger{background:#ae3535}button:hover{filter:brightness(.94)}
+    .status{display:inline-block;padding:5px 10px;border-radius:999px;font-weight:700;background:#e6f4e9;color:#216333}
+    .status.off{background:#ffe9e7;color:#9a302b}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+    .stat{background:#f2f6fa;padding:12px;border-radius:10px}.stat strong{display:block;font-size:1.45rem}
+    table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{text-align:left;padding:9px;border-bottom:1px solid #e3e8ed;vertical-align:top}
+    th{color:#4b6072}.scroll{overflow:auto;max-height:360px}.pill{font-size:.8rem;background:#edf2f6;border-radius:20px;padding:3px 8px}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101b28;color:#d9efff;padding:14px;border-radius:10px;min-height:110px}
+    .hint{font-size:.9rem;color:#536879}.footer{margin-top:20px;color:#516578;font-size:.9rem}
+    @media(max-width:720px){.grid{grid-template-columns:1fr}.wrap{padding:14px}.stats{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>Segurança Residencial Inteligente</h1>
+    <div>Protótipo didático • sensores simulados → regra de decisão → ação → registro</div>
+  </header>
+  <div class="notice">
+    <strong>Limite da demonstração:</strong> esta página funciona sozinha no navegador. Ela usa TTS do navegador (se disponível) e armazenamento local; não conecta a sensores, MQTT, Home Assistant, Asterisk nem MySQL. Para a integração MQTT + banco, use a configuração Docker separada e só afirme que funcionou depois de executá-la.
+  </div>
+  <section class="grid">
+    <article class="card">
+      <h2>Cenários para demonstrar</h2>
+      <div class="controls">
+        <button id="intrusion">Simular tentativa no portão</button>
+        <button id="animal" class="secondary">Simular animal / folhagem</button>
+        <button id="internet" class="secondary">Simular queda da Internet</button>
+        <button id="restore" class="secondary">Restaurar Internet</button>
+        <button id="power" class="danger">Simular falta de energia</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><strong id="eventCount">0</strong><span>eventos no histórico</span></div>
+        <div class="stat"><strong id="alertCount">0</strong><span>eventos de alto risco</span></div>
+        <div class="stat"><strong id="queueCount">0</strong><span>avisos remotos pendentes</span></div>
+      </div>
+    </article>
+    <article class="card">
+      <h2>Estado do cenário</h2>
+      <p>Internet: <span id="internetState" class="status">Disponível</span></p>
+      <p>Energia da rede: <span id="powerState" class="status">Disponível</span></p>
+      <p id="ttsStatus" class="hint">TTS: verificando suporte do navegador…</p>
+      <p id="message" aria-live="polite">Aguardando cenário.</p>
+      <p class="hint">Na proposta real, a lógica e o registro são locais; a indisponibilidade da Internet afeta apenas a notificação remota.</p>
+    </article>
+    <article class="card">
+      <h2>Evento MQTT ilustrativo</h2>
+      <p class="hint">Payload de exemplo para explicar o formato. Esta página não publica MQTT.</p>
+      <pre id="payload">Nenhum evento ainda.</pre>
+    </article>
+    <article class="card">
+      <h2>Ações da regra</h2>
+      <ol id="actions"><li>Aguardando um cenário.</li></ol>
+      <p class="hint">A sirene, a luz e o aviso de voz são ações representadas na tela; nenhum dispositivo físico é acionado.</p>
+    </article>
+  </section>
+  <section class="card" style="margin-top:16px">
+    <h2>Histórico local</h2>
+    <div class="controls" style="margin-bottom:12px">
+      <button id="export" class="secondary">Exportar JSON</button>
+      <button id="clear" class="secondary">Limpar histórico deste navegador</button>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Data/hora</th><th>Dispositivo / zona</th><th>Classificação</th><th>Decisão</th><th>Notificação</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="footer">Histórico persistido no armazenamento local deste navegador, neste computador. Não é banco MySQL nem backup. Recarregar a página mantém os registros, salvo se o armazenamento do navegador for limpo.</p>
+</main>
+<script>
+(() => {
+  const storageKey = "seguranca-residencial-demo-v1";
+  const $ = (id) => document.getElementById(id);
+  let events = [];
+  let internetAvailable = true;
+  let powerAvailable = true;
+  let pending = 0;
+
+  try {
+    events = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    if (!Array.isArray(events)) events = [];
+  } catch (error) {
+    $("message").textContent = `Não foi possível ler o histórico local: ${error.message}`;
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(events.slice(-100)));
+      events = events.slice(-100);
+    } catch (error) {
+      $("message").textContent = `Falha ao salvar o histórico local: ${error.message}`;
+    }
+  }
+
+  function speak(text) {
+    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+      $("ttsStatus").textContent = "TTS: não suportado neste navegador; as ações continuam visíveis na tela.";
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "pt-BR";
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function makeEvent(kind, details) {
+    const event = {
+      event_id: globalThis.crypto?.randomUUID?.() || `demo-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      occurred_at: new Date().toISOString(),
+      device_id: details.device,
+      zone: details.zone,
+      classification: details.classification,
+      signals: details.signals,
+      decision: details.decision,
+      actions: details.actions,
+      notification_status: details.notification,
+      media_ref: details.media
+    };
+    events.unshift(event);
+    persist();
+    $("payload").textContent = JSON.stringify({
+      topic: "casa/eventos (exemplo, não publicado)",
+      qos: 1,
+      payload: event
+    }, null, 2);
+    $("actions").replaceChildren(...event.actions.map((action) => {
+      const item = document.createElement("li");
+      item.textContent = action;
+      return item;
+    }));
+    $("message").textContent = details.message;
+    if (kind === "intrusion" && powerAvailable) speak("Área monitorada. Verifique a ocorrência.");
+    render();
+  }
+
+  function render() {
+    $("eventCount").textContent = String(events.length);
+    $("alertCount").textContent = String(events.filter((event) => event.decision === "dissuadir_e_notificar").length);
+    $("queueCount").textContent = String(pending);
+    $("internetState").textContent = internetAvailable ? "Disponível" : "Indisponível";
+    $("internetState").className = `status${internetAvailable ? "" : " off"}`;
+    $("powerState").textContent = powerAvailable ? "Disponível" : "UPS em operação (simulado)";
+    $("powerState").className = `status${powerAvailable ? "" : " off"}`;
+    if ("speechSynthesis" in window) $("ttsStatus").textContent = "TTS: suportado pelo navegador; a fala é sintetizada localmente.";
+
+    const body = $("history");
+    body.replaceChildren();
+    for (const event of events) {
+      const row = document.createElement("tr");
+      const values = [
+        new Date(event.occurred_at).toLocaleString("pt-BR"),
+        `${event.device_id} / ${event.zone}`,
+        event.classification,
+        event.decision,
+        event.notification_status
+      ];
+      for (const value of values) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.append(cell);
+      }
+      body.append(row);
+    }
+  }
+
+  $("intrusion").addEventListener("click", () => {
+    const notification = internetAvailable ? "simulada como enviada" : "aguardando reconexão";
+    if (!internetAvailable) pending += 1;
+    makeEvent("intrusion", {
+      device: "contato_portao + pir_acesso",
+      zone: "portao",
+      classification: "suspeito_correlacionado",
+      signals: ["contato_portao", "pir_acesso"],
+      decision: "dissuadir_e_notificar",
+      actions: ["registrar evento", "acender luz", "sirene temporizada", "TTS local", "notificar proprietário"],
+      notification,
+      media: "demo://clipe-portao",
+      message: `Dois sinais correlacionados. Ações locais representadas; notificação ${notification}.`
+    });
+  });
+
+  $("animal").addEventListener("click", () => makeEvent("animal", {
+    device: "pir_jardim",
+    zone: "jardim / árvore frontal",
+    classification: "animal_ou_folhagem",
+    signals: ["pir_jardim"],
+    decision: "registrar_e_monitorar",
+    actions: ["registrar evento", "não acionar sirene"],
+    notification: "não enviada (baixo risco)",
+    media: "demo://snapshot-jardim",
+    message: "Um sinal isolado na zona do jardim: registro sem sirene."
+  }));
+
+  $("internet").addEventListener("click", () => {
+    internetAvailable = false;
+    makeEvent("internet", {
+      device: "gateway",
+      zone: "conectividade",
+      classification: "falha_de_internet",
+      signals: ["wan_indisponivel"],
+      decision: "manter_operacao_local",
+      actions: ["automação local continua", "vídeo local continua", "notificações remotas entram em fila"],
+      notification: "pendente",
+      media: null,
+      message: "WAN simulada como indisponível: os serviços remotos não são alcançáveis."
+    });
+  });
+
+  $("restore").addEventListener("click", () => {
+    internetAvailable = true;
+    const sent = pending;
+    pending = 0;
+    makeEvent("restore", {
+      device: "gateway",
+      zone: "conectividade",
+      classification: "internet_restaurada",
+      signals: ["wan_disponivel"],
+      decision: "sincronizar_fila",
+      actions: [`enviar ${sent} notificação(ões) pendente(s), simulado`],
+      notification: "reconexão representada",
+      media: null,
+      message: "Internet simulada como restaurada; a fila é apresentada como sincronizada."
+    });
+  });
+
+  $("power").addEventListener("click", () => {
+    powerAvailable = false;
+    makeEvent("power", {
+      device: "ups",
+      zone: "energia",
+      classification: "falha_de_energia",
+      signals: ["energia_rede_indisponivel"],
+      decision: "operar_em_ups",
+      actions: ["servidor e rede no UPS (estado ilustrativo)", "sensores a bateria permanecem ativos"],
+      notification: internetAvailable ? "simulada como enviada" : "aguardando reconexão",
+      media: null,
+      message: "A autonomia do UPS precisa ser medida com a carga real; este botão não testa hardware."
+    });
+    window.setTimeout(() => {
+      powerAvailable = true;
+      render();
+    }, 5000);
+  });
+
+  $("export").addEventListener("click", () => {
+    const file = new Blob([JSON.stringify(events, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "eventos-demo-seguranca.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+
+  $("clear").addEventListener("click", () => {
+    if (!confirm("Apagar o histórico guardado por esta demonstração neste navegador?")) return;
+    events = [];
+    persist();
+    $("payload").textContent = "Nenhum evento ainda.";
+    $("actions").innerHTML = "<li>Aguardando um cenário.</li>";
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Apresentação — Segurança Residencial Inteligente</title>
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#142738;background:#071b2b}
+    *{box-sizing:border-box}body{margin:0}.deck{min-height:100vh;display:grid;place-items:center;padding:24px}
+    .slide{display:none;width:min(1100px,96vw);min-height:min(680px,88vh);background:#f8fbfd;border-radius:20px;padding:clamp(28px,6vw,72px);box-shadow:0 20px 70px #0006;position:relative}
+    .slide.active{display:flex;flex-direction:column;justify-content:center}.kicker{text-transform:uppercase;letter-spacing:.13em;color:#087e8b;font-size:.82rem;font-weight:800}
+    h1{font-size:clamp(2rem,5vw,4rem);line-height:1.06;margin:.35em 0}h2{font-size:clamp(1.6rem,4vw,2.6rem);margin:.4em 0}
+    p,li{font-size:clamp(1rem,2vw,1.35rem);line-height:1.45}ul{padding-left:1.25em}
+    .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}.box{background:#eaf3f7;padding:18px;border-radius:12px}
+    .flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:22px 0}.flow span{background:#dceef2;padding:12px 15px;border-radius:9px;font-weight:700}.flow b{color:#087e8b}
+    table{width:100%;border-collapse:collapse;font-size:1rem}td,th{padding:10px;border-bottom:1px solid #d5e0e7;text-align:left}
+    .foot{position:absolute;bottom:22px;left:clamp(28px,6vw,72px);right:clamp(28px,6vw,72px);display:flex;justify-content:space-between;color:#617381;font-size:.9rem}
+    .nav{position:fixed;bottom:20px;right:24px;display:flex;align-items:center;gap:10px;color:#fff}
+    button{border:1px solid #ffffff55;background:#123d56;color:white;border-radius:8px;padding:9px 13px;font:inherit;cursor:pointer}
+    .note{font-size:1rem;color:#4f6472;background:#fff2cf;padding:12px;border-radius:8px}
+    @media(max-width:650px){.cols{grid-template-columns:1fr}.slide{min-height:88vh}.flow{gap:6px}}
+    @media print{body{background:white}.deck{display:block;padding:0}.slide,.slide.active{display:flex!important;width:100%;height:100vh;min-height:0;border-radius:0;box-shadow:none;page-break-after:always}.nav{display:none}}
+  </style>
+</head>
+<body>
+<main class="deck">
+  <section class="slide active">
+    <div class="kicker">Redes Convergentes • Projeto em equipe</div>
+    <h1>Sistema Inteligente de Segurança Residencial</h1>
+    <p>Detecção contextual, dissuasão segura e evidência local — sem confundir árvores e animais com invasores.</p>
+    <div class="box"><strong>Guilherme Manoel:</strong> frente, portão e jardim frontal<br><strong>Mihael Reinaldo:</strong> corredores laterais, fundos e continuidade<br><strong>Terreno:</strong> 12 m × 30 m • 360 m²</div>
+    <div class="foot"><span>Apresentação em dupla • cerca de 5 min por integrante</span><span>01</span></div>
+  </section>
+  <section class="slide">
+    <div class="kicker">Equipe • problema geral</div>
+    <h2>O desafio não é só instalar câmeras</h2>
+    <div class="cols">
+      <div class="box"><h3>Risco</h3><ul><li>Gatos, folhas, galhos e frutos geram movimento.</li><li>Um sensor isolado pode causar falso alarme.</li><li>Sem Internet, alertas remotos falham.</li></ul></div>
+      <div class="box"><h3>Objetivo</h3><ul><li>Correlacionar sinais independentes.</li><li>Atuar localmente e guardar evidência.</li><li>Notificar o responsável com acesso remoto protegido.</li></ul></div>
+    </div>
+    <div class="foot"><span>Fala sugerida: 40 s</span><span>02</span></div>
+  </section>
+  <section class="slide">
+    <div class="kicker">Guilherme Manoel • cenário da frente</div>
+    <h2>Portão e jardim frontal</h2>
+    <ul><li>Contato magnético no portão + PIR na aproximação.</li><li>Câmera PoE com zona do portão; copa da árvore frontal excluída.</li><li>Regra-alvo: dois sinais independentes na zona em até 30 s. No protótipo, os dois IDs já vêm juntos no evento de teste; a janela não é calculada.</li></ul>
+    <p><strong>Diferencial:</strong> reduzir falso positivo por correlação, sem descartar o registro do primeiro sinal. M1 é o portão; M2, a porta da casa.</p>
+    <div class="foot"><span>Mostrar a planta e apontar C1/M1/P1</span><span>03</span></div>
+  </section>
+  <section class="slide">
+    <div class="kicker">Arquitetura integrada</div>
+    <h2>Fluxo Docker verificado com eventos simulados</h2>
+    <div class="flow"><span>Node-RED Inject</span><b>→</b><span>MQTT evento</span><b>→</b><span>Worker decide</span><b>→</b><span>MySQL + MQTT ação</span><b>→</b><span>Debug Node-RED</span></div>
+    <div class="cols">
+      <div class="box"><strong>Validação em 30/11/2026:</strong><br>os dois cenários apareceram no Debug do Node-RED e no MySQL. Não foram usados sensores; o evento injetado já contém os sinais.</div>
+      <div class="box"><strong>Demo local:</strong><br>TTS do navegador e histórico local simulados; não publica MQTT nem grava no MySQL. Docker precisa ser executado antes de afirmar que integrou.</div>
+    </div>
+    <div class="foot"><span>Explique exatamente o que estiver executado</span><span>04</span></div>
+  </section>
+  <section class="slide">
+    <div class="kicker">Arquitetura alvo • Guilherme Manoel</div>
+    <h2>Rede separada, mídia local</h2>
+    <ul><li>VLAN 10 IoT • VLAN 20 câmeras • VLAN 30 servidores • VLAN 40 administração.</li><li>Firewall nega por padrão; serviços não são publicados na Internet.</li><li>MQTT local QoS 1; MySQL guarda metadados; NVR guarda clipes.</li><li>Máscaras de privacidade, retenção definida e sem reconhecimento facial.</li></ul>
+    <div class="foot"><span>Fechamento Guilherme Manoel • 5 min</span><span>05</span></div>
+  </section>
+  <section class="slide">
+    <div class="kicker">Mihael Reinaldo • cenário lateral e fundos</div>
+    <h2>Árvores e corredores laterais</h2>
+    <ul><li>Câmeras PoE cobrem acessos e corredores; copas ficam fora da zona de detecção.</li><li>Sensores a bateria cobrem pontos sem cabeamento.</li><li>Servidor, switch e roteador ficam no interior, protegidos por UPS.</li></ul>
+    <p><strong>Meta de projeto, ainda não testada:</strong> manter detecção e gravação locais sem Internet; uma fila real de avisos ainda não está implementada no protótipo.</p>
+    <div class="foot"><span>Mostrar a planta e apontar C2–C4/P2–P4</span><span>06</span></div>
+  </section>
+  <section class="slide">
+    <div class="kicker">Mihael Reinaldo • protocolos</div>
+    <h2>Tecnologias escolhidas</h2>
+    <div class="cols">
+      <div class="box"><ul><li>MQTT 3.1.1 para eventos locais.</li><li>Zigbee para sensores de baixo consumo.</li><li>Ethernet/PoE para câmeras.</li><li>Home Assistant e Node-RED para automação.</li></ul></div>
+      <div class="box"><ul><li>MySQL para histórico de eventos.</li><li>TTS local: previsto; só a demo do navegador sintetiza voz.</li><li>WireGuard para acesso remoto.</li><li>MQTT-SN e SIP/Asterisk/URA: evolução, não habilitados no protótipo.</li></ul></div>
+    </div>
+    <div class="foot"><span>Não afirmar que tecnologias planejadas estão em execução</span><span>07</span></div>
+  </section>
+  <section class="slide">
+    <div class="kicker">Armazenamento e dimensionamento</div>
+    <h2>Quantos dados por dia?</h2>
+    <div class="box"><strong>Hipótese:</strong> quatro câmeras H.265, média 2 Mbit/s, gravação por eventos equivalente a 10% do dia.<br><br><strong>Estimativa:</strong> 2,16 GB/câmera/dia × 4 = 8,64 GB/dia; em 30 dias, cerca de 259 GB.<br><br>Gravação contínua: cerca de 86,4 GB/dia para quatro câmeras.</div>
+    <p class="note">Estimativa, não medição. O tamanho real depende de codec, FPS, resolução e movimento; confirmar por 24 h no NVR.</p>
+    <div class="foot"><span>Fala sugerida: 35 s</span><span>08</span></div>
+  </section>
+  <section class="slide">
+    <div class="kicker">Orçamento e validação</div>
+    <h2>Proposta inicial e testes</h2>
+    <table><tr><th>Item</th><th>Faixa preliminar</th></tr><tr><td>4 câmeras PoE, sensores e contatos</td><td>R$ 1.720–2.960</td></tr><tr><td>Rede, servidor, disco e UPS</td><td>R$ 3.000–5.150</td></tr><tr><td>Alarme, voz e cabeamento</td><td>R$ 900–1.900</td></tr><tr><th>Total estimado</th><th>R$ 5.620–10.010</th></tr></table>
+    <p>Faixas preliminares, não cotações confirmadas. <strong>Data/fornecedor dos preços reais:</strong> [preencher]. Latência, UPS e vídeo: medições ainda pendentes.</p>
+    <div class="foot"><span>Atualizar preços e resultados com dados reais</span><span>09</span></div>
+  </section>
+  <section class="slide">
+    <div class="kicker">Mihael Reinaldo • conclusão</div>
+    <h2>Prevenir, dissuadir e registrar</h2>
+    <ul><li>Teste integrado: animal/vegetação → registra sem ação de alarme; portão → intenção de dissuasão limitada.</li><li>MQTT → worker → MySQL foi demonstrado; sem dispositivos ou notificações reais.</li><li>Operação durante falhas de Internet/energia é requisito futuro, ainda não testado.</li></ul>
+    <p><strong>Próximos passos:</strong> guardar evidências, integrar sensores, medir e cotar os itens.</p>
+    <div class="foot"><span>Fim • Mihael Reinaldo completa cerca de 5 min</span><span>10</span></div>
+  </section>
+</main>
+<nav class="nav" aria-label="Navegação dos slides">
+  <button id="prev" type="button" aria-label="Slide anterior">←</button>
+  <span id="counter">1 / 10</span>
+  <button id="next" type="button" aria-label="Próximo slide">→</button>
+</nav>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll(".slide")];
+  let index = 0;
+  function show(next) {
+    index = (next + slides.length) % slides.length;
+    slides.forEach((slide, i) => slide.classList.toggle("active", i === index));
+    document.getElementById("counter").textContent = `${index + 1} / ${slides.length}`;
+  }
+  document.getElementById("prev").addEventListener("click", () => show(index - 1));
+  document.getElementById("next").addEventListener("click", () => show(index + 1));
+  document.addEventListener("keydown", (event) => {
+    if (["ArrowRight", "PageDown", " "].includes(event.key)) show(index + 1);
+    if (["ArrowLeft", "PageUp"].includes(event.key)) show(index - 1);
+  });
+})();
+</script>
+</body>
+</html>
